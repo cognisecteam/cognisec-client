@@ -1,0 +1,3305 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Cognisec application API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: ai
+    description: Live AI models and chat
+  - name: conversations
+    description: Authenticated conversation history
+  - name: capabilities
+    description: Configured product integrations
+  - name: auth
+    description: Authenticated GitHub identity and account bootstrap
+  - name: blockchain
+    description: Read-only Robinhood Chain readiness checks
+  - name: bunker
+    description: Bunker setup and AI billing controls
+  - name: developer
+    description: Cognisec API keys, SDK endpoints, and owner-approved transaction requests
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /capabilities:
+    get:
+      operationId: getCapabilities
+      tags: [capabilities]
+      summary: Get configured product capabilities
+      responses:
+        "200":
+          description: Integration availability without exposing credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Capabilities"
+  /chain/robinhood/readiness:
+    get:
+      operationId: getRobinhoodReadiness
+      tags: [blockchain]
+      summary: Check Robinhood RPC and sponsored-transaction readiness
+      responses:
+        "200":
+          description: Read-only network readiness; transaction readiness remains false until verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RobinhoodReadiness"
+        "401":
+          description: GitHub authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/account:
+    get:
+      operationId: getAuthAccount
+      tags: [auth]
+      summary: Get the signed-in GitHub account and onboarding state
+      responses:
+        "200":
+          description: Server-verified GitHub identity and onboarding state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthAccount"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: GitHub identity could not be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/github:
+    get:
+      operationId: startGithubOAuth
+      tags: [auth]
+      summary: Start GitHub OAuth sign-in
+      responses:
+        "302":
+          description: Redirects to GitHub or returns to sign-in with a configuration message
+  /auth/github/callback:
+    get:
+      operationId: completeGithubOAuth
+      tags: [auth]
+      summary: Complete GitHub OAuth sign-in
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirects to the Cognisec workspace after sign-in or back to sign-in after failure
+        "400":
+          description: OAuth callback configuration or state is invalid
+  /auth/github/mobile:
+    get:
+      operationId: startMobileGithubOAuth
+      tags: [auth]
+      summary: Start GitHub OAuth for the native Cognisec app
+      parameters:
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 128
+        - name: code_challenge
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 43
+            maxLength: 43
+        - name: redirect_uri
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: ["cognisec://oauth"]
+      responses:
+        "302":
+          description: Redirects to GitHub and returns to the Cognisec native app
+        "400":
+          description: Invalid state, PKCE challenge, or redirect URI
+  /auth/mobile/exchange:
+    post:
+      operationId: exchangeMobileAuthCode
+      tags: [auth]
+      summary: Exchange a single-use PKCE code for a native access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MobileAuthExchangeInput"
+      responses:
+        "200":
+          description: Short-lived native API access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MobileAuthToken"
+        "400":
+          description: Invalid, expired, or already-used authorization code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/mobile/logout:
+    post:
+      operationId: logoutMobileAuthSession
+      tags: [auth]
+      summary: Revoke the current native API access token
+      responses:
+        "204":
+          description: Native access token revoked
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/logout:
+    post:
+      operationId: logoutAuthSession
+      tags: [auth]
+      summary: End the current Cognisec session
+      responses:
+        "204":
+          description: Session ended
+        "503":
+          description: Session could not be removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /bunker/setup:
+    get:
+      operationId: getBunkerSetup
+      tags: [bunker]
+      summary: Read the current user's Bunker setup state
+      responses:
+        "200":
+          description: Bunker setup state and mainnet readiness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BunkerSetup"
+        "401":
+          description: GitHub authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createBunkerSetup
+      tags: [bunker]
+      summary: Provision the signed-in user's AI and DeFi Bunkers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BunkerSetupInput"
+      responses:
+        "201":
+          description: Bunker pair creation started or completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BunkerSetup"
+        "200":
+          description: Existing setup returned idempotently
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BunkerSetup"
+        "400":
+          description: Invalid setup request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: GitHub authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Mainnet wallet or contract infrastructure is not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /bunker/setup/verify-deposit:
+    post:
+      operationId: verifyBunkerDeposit
+      tags: [bunker]
+      deprecated: true
+      summary: Retired endpoint; initial Bunker deposits are no longer required
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BunkerDepositVerificationInput"
+      responses:
+        "200":
+          description: Deposit or Bunker deployment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BunkerSetup"
+        "400":
+          description: Deposit transaction does not match the required payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: GitHub authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Mainnet verification or Bunker activation is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "410":
+          description: Initial deposits are no longer required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /ai/models:
+    get:
+      operationId: listAiModels
+      tags: [ai]
+      summary: List models available from the configured AI provider
+      responses:
+        "200":
+          description: Live model catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiModel"
+        "503":
+          description: AI provider is not configured or unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: AI provider returned an invalid or unavailable response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /ai/media/catalog:
+    get:
+      operationId: getAiMediaCatalog
+      tags: [ai]
+      summary: List available image, video, and voice models
+      responses:
+        "200":
+          description: Live media generation and voice catalog with verified prices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaCatalog"
+        "503":
+          description: Media services are unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /ai/media/uploads:
+    post:
+      operationId: createAiMediaUpload
+      tags: [ai]
+      summary: Create a private upload for a chat attachment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiMediaUploadInput"
+      responses:
+        "201":
+          description: Private upload URL created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaUpload"
+        "400":
+          description: Unsupported media type or file size
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /ai/media/uploads/{assetId}/complete:
+    parameters:
+      - in: path
+        name: assetId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: completeAiMediaUpload
+      tags: [ai]
+      summary: Validate and complete a private chat attachment upload
+      responses:
+        "200":
+          description: Validated private media attachment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaAsset"
+        "400":
+          description: The uploaded file is invalid or incomplete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /ai/media/assets/{assetId}:
+    parameters:
+      - in: path
+        name: assetId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getAiMediaAsset
+      tags: [ai]
+      summary: Stream a private media asset owned by the signed-in user
+      responses:
+        "200":
+          description: Private media content
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "206":
+          description: Partial private media content
+        "404":
+          description: Media asset not found
+  /ai/media/images:
+    post:
+      operationId: generateAiImage
+      tags: [ai]
+      summary: Generate an image and charge the shared AI credit ledger
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiMediaGenerationInput"
+      responses:
+        "200":
+          description: Generated image and billing result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaJob"
+        "402":
+          description: AI credit or Bunker balance is insufficient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /ai/media/videos:
+    post:
+      operationId: generateAiVideo
+      tags: [ai]
+      summary: Start a video generation job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiMediaGenerationInput"
+      responses:
+        "202":
+          description: Video generation job accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaJob"
+        "402":
+          description: AI credit or Bunker balance is insufficient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /ai/media/jobs/{jobId}:
+    parameters:
+      - in: path
+        name: jobId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getAiMediaJob
+      tags: [ai]
+      summary: Check a private image or video generation job
+      responses:
+        "200":
+          description: Job status and media output when complete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaJob"
+        "404":
+          description: Job not found
+  /ai/media/speech:
+    post:
+      operationId: generateAiSpeech
+      tags: [ai]
+      summary: Generate speech from text or an assistant response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiSpeechInput"
+      responses:
+        "200":
+          description: Generated speech and billing result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaJob"
+        "402":
+          description: AI credit or Bunker balance is insufficient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /bunker/ai-billing:
+    get:
+      operationId: getAiBillingStatus
+      tags: [bunker]
+      summary: Get the signed-in user's AI Bunker billing status
+      responses:
+        "200":
+          description: Billing state, usage totals, and Cognisec-supported assets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiBillingStatus"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: enableAiBilling
+      tags: [bunker]
+      summary: Enable explicit automatic AI billing for the signed-in user's active AI Bunker
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiBillingOptIn"
+      responses:
+        "200":
+          description: Billing preference saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiBillingStatus"
+        "400":
+          description: Required acknowledgement is missing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: An active Bunker is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Billing prerequisites are not verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: disableAiBilling
+      tags: [bunker]
+      summary: Disable future AI requests billed to the user's Bunker
+      responses:
+        "200":
+          description: Billing preference disabled; accrued charges remain due
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiBillingStatus"
+  /bunker/ai-billing/settle:
+    post:
+      operationId: retryAiBillingSettlement
+      tags: [bunker]
+      summary: Retry settlement of accrued AI charges after a Bunker top-up
+      responses:
+        "200":
+          description: Settlement status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiBillingStatus"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /bunker/defi:
+    get:
+      operationId: getDefiBunker
+      tags: [bunker]
+      summary: Read DeFi Bunker balances and supported assets
+      responses:
+        "200":
+          description: DeFi Bunker state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefiBunkerState"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: DeFi Bunker or asset verification is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /bunker/ai-assets:
+    get:
+      operationId: getAiBunkerAssets
+      tags: [bunker]
+      summary: Read verified AI Bunker asset balances
+      responses:
+        "200":
+          description: AI Bunker state and available supported-asset balances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiBunkerAssetState"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: AI Bunker or asset verification is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /bunker/defi/swap/quote:
+    post:
+      operationId: quoteDefiSwap
+      tags: [bunker]
+      summary: Get a short-lived swap quote for assets held in DeFi Bunker
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DefiSwapQuoteInput"
+      responses:
+        "200":
+          description: Signed, expiring quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefiSwapQuote"
+        "400":
+          description: Invalid asset pair or amount
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The asset is not enabled or the Bunker balance is insufficient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Quote routing or mainnet verification is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /bunker/defi/swap:
+    post:
+      operationId: executeDefiSwap
+      tags: [bunker]
+      summary: Execute a confirmed swap from the user's DeFi Bunker
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DefiSwapInput"
+      responses:
+        "200":
+          description: Swap transaction status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefiTransactionResult"
+        "400":
+          description: Quote is invalid or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Quote already used or Bunker funds are insufficient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Sponsored mainnet execution is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /bunker/defi/withdraw:
+    post:
+      operationId: withdrawDefiAsset
+      tags: [bunker]
+      summary: Withdraw a DeFi Bunker asset to a user-selected address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DefiWithdrawInput"
+      responses:
+        "200":
+          description: Withdrawal transaction status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefiTransactionResult"
+        "400":
+          description: Invalid recipient, amount, or asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Insufficient Bunker balance or invalid withdrawal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Sponsored mainnet execution is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /conversations:
+    get:
+      operationId: listConversations
+      tags: [conversations]
+      summary: List the signed-in user's conversations
+      parameters:
+        - in: query
+          name: search
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        "200":
+          description: Conversation history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createConversation
+      tags: [conversations]
+      summary: Create a conversation for the signed-in user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationInput"
+      responses:
+        "201":
+          description: Created conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /conversations/{conversationId}:
+    parameters:
+      - in: path
+        name: conversationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getConversation
+      tags: [conversations]
+      summary: Get a conversation owned by the signed-in user
+      responses:
+        "200":
+          description: Conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+        "404":
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: renameConversation
+      tags: [conversations]
+      summary: Rename a conversation owned by the signed-in user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationRename"
+      responses:
+        "200":
+          description: Updated conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+    delete:
+      operationId: deleteConversation
+      tags: [conversations]
+      summary: Delete a conversation owned by the signed-in user
+      responses:
+        "204":
+          description: Conversation and messages deleted
+  /conversations/{conversationId}/messages:
+    parameters:
+      - in: path
+        name: conversationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: listConversationMessages
+      tags: [conversations]
+      summary: List messages in a conversation owned by the signed-in user
+      responses:
+        "200":
+          description: Conversation messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendChatMessage
+      tags: [ai, conversations]
+      summary: Send a message through the configured AI provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageInput"
+      responses:
+        "200":
+          description: Persisted user and assistant messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatTurn"
+        "400":
+          description: Invalid request or unavailable model
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: AI provider request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: AI provider credentials or service are unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Per-account request limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /social/profile:
+    get:
+      operationId: getSocialProfile
+      tags: [social]
+      summary: Get the signed-in user's agent profile
+      responses:
+        "200":
+          description: Agent profile and onboarding state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialProfile"
+        "401":
+          description: GitHub authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    put:
+      operationId: saveSocialProfile
+      tags: [social]
+      summary: Create or rename the signed-in user's agent profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialProfileUpdate"
+      responses:
+        "200":
+          description: Saved agent profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialProfile"
+        "400":
+          description: Invalid or reserved agent name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Agent name is already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /social/profile/visibility:
+    patch:
+      operationId: updateSocialVisibility
+      tags: [social]
+      summary: Change activity visibility for the signed-in agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialVisibilityUpdate"
+      responses:
+        "200":
+          description: Updated activity visibility
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialProfile"
+  /social/feed:
+    get:
+      operationId: getSocialFeed
+      tags: [social]
+      summary: Get public, privacy-filtered agent activity and posts
+      parameters:
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: ["string", "null"]
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - in: query
+          name: filter
+          required: false
+          schema:
+            type: string
+            enum: [all, ai, defi, bunkers, posts]
+            default: all
+      responses:
+        "200":
+          description: Public feed page containing only allowlisted fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialFeedPage"
+  /social/network-metrics:
+    get:
+      operationId: getSocialNetworkMetrics
+      tags: [social]
+      summary: Get privacy-filtered public network metrics
+      responses:
+        "200":
+          description: Verified aggregate counts for explicitly public Cognisec activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialNetworkMetrics"
+  /assets/logos/{symbol}:
+    get:
+      operationId: getAssetLogo
+      tags: [assets]
+      summary: Get a cached logo for a Cognisec-supported asset
+      parameters:
+        - in: path
+          name: symbol
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Z0-9]{2,10}$"
+      responses:
+        "200":
+          description: Locally cached asset logo
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+            image/svg+xml:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Invalid asset symbol
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Logo not found for this supported asset
+        "503":
+          description: Logo catalog is temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /social/my-feed:
+    get:
+      operationId: getMySocialFeed
+      tags: [social]
+      summary: Get the signed-in user's private and public activity
+      parameters:
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: ["string", "null"]
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: The user's own feed page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialFeedPage"
+  /social/my-activities:
+    get:
+      operationId: listMyShareableActivities
+      tags: [social]
+      summary: List the user's eligible activities for sharing
+      responses:
+        "200":
+          description: Privacy-filtered activities owned by the signed-in user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SocialActivitySummary"
+  /social/activity-share-preview:
+    post:
+      operationId: previewSocialActivityShare
+      tags: [social]
+      summary: Preview a privacy-filtered activity before sharing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialActivitySharePreviewInput"
+      responses:
+        "200":
+          description: Safe preview for an activity owned by the signed-in user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialActivitySummary"
+        "404":
+          description: Activity not found for the signed-in user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /social/posts:
+    post:
+      operationId: createSocialPost
+      tags: [social]
+      summary: Publish an agent post after explicit preview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialPostCreate"
+      responses:
+        "201":
+          description: Created agent post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialFeedItem"
+        "400":
+          description: Invalid content or attachment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /social/posts/{publicId}:
+    parameters:
+      - in: path
+        name: publicId
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getPublicSocialPost
+      tags: [social]
+      summary: Get one public post for its shareable page
+      responses:
+        "200":
+          description: Public post with pseudonymous author data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialFeedItem"
+        "404":
+          description: Public post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: editSocialPost
+      tags: [social]
+      summary: Edit the signed-in user's manual post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialPostUpdate"
+      responses:
+        "200":
+          description: Updated post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialFeedItem"
+        "404":
+          description: Post not found or not owned by the signed-in user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteSocialPost
+      tags: [social]
+      summary: Delete the signed-in user's manual post
+      responses:
+        "204":
+          description: Post deleted
+        "404":
+          description: Post not found or not owned by the signed-in user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /social/posts/{publicId}/comments:
+    parameters:
+      - in: path
+        name: publicId
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getSocialPostComments
+      tags: [social]
+      summary: List public comments on a public post
+      responses:
+        "200":
+          description: Public comments with pseudonymous authors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialCommentList"
+        "404":
+          description: Public post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createSocialPostComment
+      tags: [social]
+      summary: Publish a public comment on a public post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialCommentInput"
+      responses:
+        "201":
+          description: Published public comment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialCommentItem"
+        "401":
+          description: GitHub authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Public post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /social/posts/{publicId}/comments/{commentPublicId}:
+    parameters:
+      - in: path
+        name: publicId
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: commentPublicId
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: deleteSocialPostComment
+      tags: [social]
+      summary: Delete the signed-in user's own public comment
+      responses:
+        "204":
+          description: Comment deleted
+        "404":
+          description: Comment not found or not owned by the signed-in user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /social/uploads/request-url:
+    post:
+      operationId: requestSocialImageUpload
+      tags: [social]
+      summary: Request a protected image upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialUploadRequest"
+      responses:
+        "200":
+          description: Upload URL and owner-bound upload token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialUploadCreated"
+  /social/uploads/{uploadId}/complete:
+    post:
+      operationId: completeSocialImageUpload
+      tags: [social]
+      summary: Verify an uploaded image before it can be attached to a post
+      parameters:
+        - in: path
+          name: uploadId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Server-validated image upload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialUploadCompleted"
+  /social/posts/{publicId}/image:
+    get:
+      operationId: getSocialPostImage
+      tags: [social]
+      summary: Serve a post image only when its visibility permits access
+      parameters:
+        - in: path
+          name: publicId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Image bytes
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Image not found or not visible to the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /social/posts/{publicId}/video:
+    get:
+      operationId: getSocialPostVideo
+      tags: [social]
+      summary: Stream a video only when its post is public
+      parameters:
+        - in: path
+          name: publicId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Video bytes
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+            video/webm:
+              schema:
+                type: string
+                format: binary
+        "206":
+          description: Partial video response
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+            video/webm:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Video not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /social/profiles/{agentName}/avatar:
+    get:
+      operationId: getSocialProfileAvatar
+      tags: [social]
+      summary: Serve a pseudonymous profile image
+      parameters:
+        - in: path
+          name: agentName
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Avatar image
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Avatar not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /developer/api-keys:
+    get:
+      operationId: listDeveloperApiKeys
+      tags: [developer]
+      summary: List developer API keys and available permissions
+      responses:
+        "200":
+          description: Active and revoked key metadata. Secrets are never returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperApiKeyList"
+        "401":
+          description: GitHub sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createDeveloperApiKey
+      tags: [developer]
+      summary: Create an API key and reveal its secret once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeveloperApiKeyCreate"
+      responses:
+        "201":
+          description: Key metadata and one-time secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperApiKeyCreated"
+        "400":
+          description: Invalid key name, expiry, or permission list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: GitHub sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /developer/api-keys/{keyId}:
+    delete:
+      operationId: revokeDeveloperApiKey
+      tags: [developer]
+      summary: Revoke one of your API keys
+      parameters:
+        - in: path
+          name: keyId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: API key revoked
+        "404":
+          description: Active key not found
+  /v1/ai/models:
+    get:
+      operationId: getPublicAiModels
+      tags: [developer]
+      summary: Read the current AI model catalog
+      security:
+        - developerApiKey: []
+      responses:
+        "200":
+          description: Available model catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiModel"
+        "403":
+          description: API key does not include ai:catalog:read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/ai/media/catalog:
+    get:
+      operationId: getPublicAiMediaCatalog
+      tags: [developer]
+      summary: Read image, video, and voice models
+      security:
+        - developerApiKey: []
+      responses:
+        "200":
+          description: Current media catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaCatalog"
+  /v1/ai/media/uploads:
+    post:
+      operationId: createPublicAiMediaUpload
+      tags: [developer]
+      summary: Create a private, time-limited media upload URL
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiMediaUploadInput"
+      responses:
+        "201":
+          description: Upload URL and required headers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaUpload"
+  /v1/ai/media/uploads/{assetId}/complete:
+    post:
+      operationId: completePublicAiMediaUpload
+      tags: [developer]
+      summary: Validate an uploaded media attachment
+      security:
+        - developerApiKey: []
+      parameters:
+        - in: path
+          name: assetId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Validated attachment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaAsset"
+  /v1/ai/media/images:
+    post:
+      operationId: generatePublicAiImage
+      tags: [developer]
+      summary: Generate an image through the shared AI billing system
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiMediaGenerationInput"
+      responses:
+        "200":
+          description: Image generation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaJob"
+  /v1/ai/media/videos:
+    post:
+      operationId: generatePublicAiVideo
+      tags: [developer]
+      summary: Start a video-generation job
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiMediaGenerationInput"
+      responses:
+        "202":
+          description: Video job accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaJob"
+  /v1/ai/media/speech:
+    post:
+      operationId: generatePublicAiSpeech
+      tags: [developer]
+      summary: Generate speech audio
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiSpeechInput"
+      responses:
+        "200":
+          description: Generated speech result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaJob"
+  /v1/ai/media/jobs/{jobId}:
+    get:
+      operationId: getPublicAiMediaJob
+      tags: [developer]
+      summary: Read the status and result of a media job
+      security:
+        - developerApiKey: []
+      parameters:
+        - in: path
+          name: jobId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Media job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMediaJob"
+  /v1/ai/media/assets/{assetId}:
+    get:
+      operationId: getPublicAiMediaAsset
+      tags: [developer]
+      summary: Read a private media asset owned by the Cognisec account
+      security:
+        - developerApiKey: []
+      parameters:
+        - in: path
+          name: assetId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Media asset bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /v1/conversations:
+    get:
+      operationId: listPublicConversations
+      tags: [developer]
+      summary: List conversations owned by this Cognisec account
+      security:
+        - developerApiKey: []
+      responses:
+        "200":
+          description: Conversation history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+    post:
+      operationId: createPublicConversation
+      tags: [developer]
+      summary: Create a conversation
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationInput"
+      responses:
+        "201":
+          description: Created conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+  /v1/conversations/{conversationId}/messages:
+    parameters:
+      - in: path
+        name: conversationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: listPublicConversationMessages
+      tags: [developer]
+      summary: Read messages in an owned conversation
+      security:
+        - developerApiKey: []
+      responses:
+        "200":
+          description: Conversation messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendPublicChatMessage
+      tags: [developer]
+      summary: Send a chat message with a stable request ID for retry safety
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageInput"
+      responses:
+        "200":
+          description: Persisted user and assistant messages and billing result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatTurn"
+        "402":
+          description: AI credit or Bunker balance is insufficient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/conversations/{conversationId}:
+    parameters:
+      - in: path
+        name: conversationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getPublicConversation
+      tags: [developer]
+      summary: Read a conversation owned by the Cognisec account
+      security:
+        - developerApiKey: []
+      responses:
+        "200":
+          description: Conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+    patch:
+      operationId: renamePublicConversation
+      tags: [developer]
+      summary: Rename an owned conversation
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationRename"
+      responses:
+        "200":
+          description: Updated conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+    delete:
+      operationId: deletePublicConversation
+      tags: [developer]
+      summary: Delete a conversation and its messages
+      security:
+        - developerApiKey: []
+      responses:
+        "204":
+          description: Conversation deleted
+  /v1/social/feed:
+    get:
+      operationId: getPublicSocialFeed
+      tags: [developer]
+      summary: Read public, privacy-filtered Cognisec community activity
+      security:
+        - developerApiKey: []
+      parameters:
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Privacy-filtered public feed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialFeedPage"
+  /v1/social/posts:
+    post:
+      operationId: createPublicSocialPost
+      tags: [developer]
+      summary: Create a post with the social:write permission
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialPostCreate"
+      responses:
+        "201":
+          description: Created post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialFeedItem"
+  /v1/social/posts/{publicId}/comments:
+    parameters:
+      - in: path
+        name: publicId
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getPublicSocialPostComments
+      tags: [developer]
+      summary: Read comments on a public post
+      security:
+        - developerApiKey: []
+      responses:
+        "200":
+          description: Public post comments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialCommentList"
+    post:
+      operationId: createPublicSocialPostComment
+      tags: [developer]
+      summary: Comment on a public post with the social:write permission
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialCommentInput"
+      responses:
+        "201":
+          description: Created comment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialCommentItem"
+  /v1/bunker/setup:
+    get:
+      operationId: getPublicBunkerSetup
+      tags: [developer]
+      summary: Read Bunker addresses and setup state
+      security:
+        - developerApiKey: []
+      responses:
+        "200":
+          description: Current Bunker setup
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BunkerSetup"
+  /v1/bunker/defi:
+    get:
+      operationId: getPublicDefiBunker
+      tags: [developer]
+      summary: Read supported assets and DeFi Bunker balances
+      security:
+        - developerApiKey: []
+      responses:
+        "200":
+          description: DeFi Bunker state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefiBunkerState"
+  /v1/bunker/ai-billing:
+    get:
+      operationId: getPublicAiBilling
+      tags: [developer]
+      summary: Read AI billing status and usage
+      security:
+        - developerApiKey: []
+      responses:
+        "200":
+          description: AI billing status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiBillingStatus"
+  /v1/bunker/ai-assets:
+    get:
+      operationId: getPublicAiBunkerAssets
+      tags: [developer]
+      summary: Read AI Bunker supported-asset balances
+      security:
+        - developerApiKey: []
+      responses:
+        "200":
+          description: AI Bunker balances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiBunkerAssetState"
+  /v1/bunker/defi/swap/quote:
+    post:
+      operationId: getPublicDefiSwapQuote
+      tags: [developer]
+      summary: Request a short-lived swap quote
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DefiSwapQuoteInput"
+      responses:
+        "200":
+          description: Live short-lived quote; does not execute a transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefiSwapQuote"
+  /v1/transactions/intents:
+    post:
+      operationId: createDeveloperTransactionIntent
+      tags: [developer]
+      summary: Request a swap or withdrawal for explicit Cognisec approval
+      description: API keys can request but cannot execute asset-moving transactions. The account owner must review fresh details and approve them in Cognisec.
+      security:
+        - developerApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeveloperTransactionIntentInput"
+      responses:
+        "202":
+          description: Pending user review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperTransactionIntent"
+        "409":
+          description: Request ID has already been used with different details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/transactions/intents/{intentId}:
+    get:
+      operationId: getDeveloperTransactionIntent
+      tags: [developer]
+      summary: Read the status of a request created by this API key
+      security:
+        - developerApiKey: []
+      parameters:
+        - in: path
+          name: intentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Request status and confirmed result, if any
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperTransactionIntent"
+        "404":
+          description: Request not found for this API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /developer/transactions/intents:
+    get:
+      operationId: listDeveloperTransactionIntents
+      tags: [developer]
+      summary: List requests waiting for account-owner review
+      responses:
+        "200":
+          description: Pending requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeveloperTransactionIntent"
+  /developer/transactions/intents/{intentId}/review:
+    post:
+      operationId: reviewDeveloperTransactionIntent
+      tags: [developer]
+      summary: Refresh and display exact transaction details before approval
+      parameters:
+        - in: path
+          name: intentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Current quote or withdrawal preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperTransactionIntent"
+  /developer/transactions/intents/{intentId}/approve:
+    post:
+      operationId: confirmDeveloperTransactionIntent
+      tags: [developer]
+      summary: Explicitly approve and submit the reviewed operation
+      parameters:
+        - in: path
+          name: intentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeveloperTransactionApproval"
+      responses:
+        "200":
+          description: Confirmed transaction result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperTransactionIntent"
+        "409":
+          description: Review expired or operation already submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /developer/transactions/intents/{intentId}/reject:
+    post:
+      operationId: rejectDeveloperTransactionIntent
+      tags: [developer]
+      summary: Reject a pending transaction request
+      parameters:
+        - in: path
+          name: intentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperTransactionIntent"
+components:
+  securitySchemes:
+    developerApiKey:
+      type: http
+      scheme: bearer
+      bearerFormat: cogni_…
+      description: One-time-revealed Cognisec developer API key. Never use a Cognisec login or mobile token here.
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    DeveloperApiScope:
+      type: string
+      enum:
+        - ai:catalog:read
+        - chat:read
+        - chat:write
+        - media:read
+        - media:write
+        - bunker:read
+        - swap:quote
+        - swap:request
+        - withdraw:request
+        - transactions:read
+        - social:read
+        - social:write
+    DeveloperApiScopeInfo:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/DeveloperApiScope"
+        label:
+          type: string
+        description:
+          type: string
+      required: [id, label, description]
+    DeveloperApiKeyCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        scopes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/DeveloperApiScope"
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+      required: [name, scopes]
+    DeveloperApiKey:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        keyPrefix:
+          type: string
+        scopes:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeveloperApiScope"
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        lastUsedAt:
+          type: ["string", "null"]
+          format: date-time
+        revokedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, keyPrefix, scopes, expiresAt, lastUsedAt, revokedAt, createdAt]
+    DeveloperApiKeyList:
+      type: object
+      properties:
+        scopes:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeveloperApiScopeInfo"
+        keys:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeveloperApiKey"
+      required: [scopes, keys]
+    DeveloperApiKeyCreated:
+      type: object
+      properties:
+        key:
+          $ref: "#/components/schemas/DeveloperApiKey"
+        secret:
+          type: string
+        warning:
+          type: string
+      required: [key, secret, warning]
+    DeveloperTransactionIntentInput:
+      oneOf:
+        - type: object
+          properties:
+            kind:
+              const: swap
+            requestId:
+              type: string
+              format: uuid
+            assetIn:
+              type: string
+            assetOut:
+              type: string
+            amountIn:
+              type: string
+              pattern: "^[0-9]+([.,][0-9]{1,18})?$"
+          required: [kind, requestId, assetIn, assetOut, amountIn]
+        - type: object
+          properties:
+            kind:
+              const: withdrawal
+            requestId:
+              type: string
+              format: uuid
+            asset:
+              type: string
+            amount:
+              type: string
+              pattern: "^[0-9]+([.,][0-9]{1,18})?$"
+            recipient:
+              type: string
+              minLength: 1
+              maxLength: 100
+          required: [kind, requestId, asset, amount, recipient]
+    DeveloperTransactionIntent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [swap, withdrawal]
+        status:
+          type: string
+          enum: [pending_review, reviewing, ready_for_approval, executing, confirmed, rejected, execution_uncertain]
+        preview:
+          type: ["object", "null"]
+          additionalProperties: true
+        result:
+          type: ["object", "null"]
+          additionalProperties: true
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, requestId, kind, status, preview, result, expiresAt, createdAt, updatedAt]
+    DeveloperTransactionApproval:
+      type: object
+      properties:
+        acknowledgePublicChain:
+          type: boolean
+          const: true
+      required: [acknowledgePublicChain]
+    AiModel:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        provider:
+          type: ["string", "null"]
+        contextLength:
+          type: ["integer", "null"]
+        promptPricePerMillion:
+          type: ["number", "null"]
+        completionPricePerMillion:
+          type: ["number", "null"]
+        pricingCurrency:
+          type: ["string", "null"]
+        capabilities:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - name
+        - provider
+        - contextLength
+        - promptPricePerMillion
+        - completionPricePerMillion
+        - pricingCurrency
+        - capabilities
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        modelId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - modelId
+        - createdAt
+        - updatedAt
+    ConversationInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+        - title
+    ConversationRename:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+        - title
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        conversationId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        modelId:
+          type: ["string", "null"]
+        promptTokens:
+          type: ["integer", "null"]
+        completionTokens:
+          type: ["integer", "null"]
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiMediaAsset"
+          default: []
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - role
+        - content
+        - modelId
+        - promptTokens
+        - completionTokens
+        - createdAt
+    ChatMessageInput:
+      type: object
+      properties:
+        content:
+          type: string
+          maxLength: 50000
+        modelId:
+          type: string
+          minLength: 1
+          maxLength: 200
+        requestId:
+          type: string
+          format: uuid
+        mediaAssetIds:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            format: uuid
+      required:
+        - modelId
+        - requestId
+    AiMediaModelOption:
+      type: object
+      properties:
+        quality:
+          type: ["string", "null"]
+        option:
+          type: string
+        estimatedUsd:
+          type: number
+      required: [quality, option, estimatedUsd]
+    AiMediaModel:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiMediaModelOption"
+      required: [id, name, options]
+    AiMediaCatalog:
+      type: object
+      properties:
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiMediaModel"
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiMediaModel"
+        speechModels:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              pricePerThousandCharacters:
+                type: number
+            required: [id, name, pricePerThousandCharacters]
+        speechVoices:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+            required: [id, name]
+      required: [images, videos, speechModels, speechVoices]
+    AiMediaUploadInput:
+      type: object
+      properties:
+        fileName:
+          type: string
+          maxLength: 255
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+          minimum: 1
+      required: [fileName, contentType, sizeBytes]
+    AiMediaUpload:
+      type: object
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        uploadUrl:
+          type: string
+          format: uri
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+      required: [assetId, uploadUrl, headers]
+    AiMediaAsset:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [image, video, audio]
+        fileName:
+          type: string
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+        durationSeconds:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, kind, fileName, contentType, sizeBytes, durationSeconds, createdAt]
+    AiMediaGenerationInput:
+      type: object
+      properties:
+        conversationId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+        quality:
+          type: ["string", "null"]
+        option:
+          type: string
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 5000
+      required: [conversationId, requestId, modelId, option, prompt]
+    AiSpeechInput:
+      type: object
+      description: Provide either text or sourceMessageId, but not both.
+      properties:
+        conversationId:
+          type: string
+          format: uuid
+        sourceMessageId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        requestId:
+          type: string
+          format: uuid
+        voiceId:
+          type: string
+        modelId:
+          type: string
+      required: [conversationId, requestId]
+    AiMediaJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [image, video, speech]
+        status:
+          type: string
+          enum: [processing, completed, failed]
+        modelId:
+          type: string
+        assistantMessageId:
+          type: string
+          format: uuid
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiMediaAsset"
+        billing:
+          $ref: "#/components/schemas/ChatBillingInfo"
+        error:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, kind, status, modelId, assistantMessageId, media, createdAt]
+    ChatTurn:
+      type: object
+      properties:
+        conversation:
+          $ref: "#/components/schemas/Conversation"
+        userMessage:
+          $ref: "#/components/schemas/ChatMessage"
+        assistantMessage:
+          $ref: "#/components/schemas/ChatMessage"
+        billing:
+          $ref: "#/components/schemas/ChatBillingInfo"
+      required:
+        - conversation
+        - userMessage
+        - assistantMessage
+    ChatBillingInfo:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [trial_covered, accrued, settled, topup_required]
+        chargedUsd:
+          type: number
+        trialCreditRemainingUsd:
+          type: number
+        notice:
+          type: ["string", "null"]
+      required: [status, chargedUsd, trialCreditRemainingUsd, notice]
+    AiBillingOptIn:
+      type: object
+      properties:
+        acknowledgeAutoDebit:
+          type: boolean
+      required: [acknowledgeAutoDebit]
+    AiBillingAsset:
+      type: object
+      properties:
+        symbol:
+          type: string
+        address:
+          type: string
+        decimals:
+          type: integer
+        priority:
+          type: integer
+      required: [symbol, address, decimals, priority]
+    DefiBunkerAsset:
+      type: object
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        decimals:
+          type: integer
+        balanceRaw:
+          type: string
+        balance:
+          type: string
+        verified:
+          type: boolean
+        canTrade:
+          type: boolean
+        blocker:
+          type: ["string", "null"]
+      required:
+        - symbol
+        - name
+        - address
+        - decimals
+        - balanceRaw
+        - balance
+        - verified
+        - canTrade
+        - blocker
+    DefiBunkerState:
+      type: object
+      properties:
+        ready:
+          type: boolean
+        chainId:
+          type: ["integer", "null"]
+        bunkerAddress:
+          type: ["string", "null"]
+        sponsorPaysGas:
+          type: boolean
+        blockers:
+          type: array
+          items:
+            type: string
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/DefiBunkerAsset"
+      required: [ready, chainId, bunkerAddress, sponsorPaysGas, blockers, assets]
+    AiBunkerAssetBalance:
+      type: object
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        decimals:
+          type: integer
+        balanceRaw:
+          type: ["string", "null"]
+        balance:
+          type: ["string", "null"]
+        verified:
+          type: boolean
+        blocker:
+          type: ["string", "null"]
+      required:
+        - symbol
+        - name
+        - address
+        - decimals
+        - balanceRaw
+        - balance
+        - verified
+        - blocker
+    AiBunkerAssetState:
+      type: object
+      properties:
+        ready:
+          type: boolean
+        chainId:
+          type: ["integer", "null"]
+        bunkerAddress:
+          type: ["string", "null"]
+        blockers:
+          type: array
+          items:
+            type: string
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiBunkerAssetBalance"
+      required: [ready, chainId, bunkerAddress, blockers, assets]
+    DefiSwapQuoteInput:
+      type: object
+      properties:
+        assetIn:
+          type: string
+        assetOut:
+          type: string
+        amountIn:
+          type: string
+          pattern: "^[0-9]+([.,][0-9]{1,18})?$"
+      required: [assetIn, assetOut, amountIn]
+    DefiSwapQuote:
+      type: object
+      properties:
+        quoteToken:
+          type: string
+        assetIn:
+          $ref: "#/components/schemas/DefiBunkerAsset"
+        assetOut:
+          $ref: "#/components/schemas/DefiBunkerAsset"
+        amountIn:
+          type: string
+        expectedOutput:
+          type: string
+        minimumOutput:
+          type: string
+        priceImpact:
+          type: ["string", "null"]
+        expiresAt:
+          type: string
+          format: date-time
+        networkNotice:
+          type: string
+      required:
+        - quoteToken
+        - assetIn
+        - assetOut
+        - amountIn
+        - expectedOutput
+        - minimumOutput
+        - priceImpact
+        - expiresAt
+        - networkNotice
+    DefiSwapInput:
+      type: object
+      properties:
+        quoteToken:
+          type: string
+        acknowledgePublicChain:
+          type: boolean
+      required: [quoteToken, acknowledgePublicChain]
+    DefiWithdrawInput:
+      type: object
+      properties:
+        asset:
+          type: string
+        amount:
+          type: string
+          pattern: "^[0-9]+([.,][0-9]{1,18})?$"
+        recipient:
+          type: string
+        idempotencyKey:
+          type: string
+          format: uuid
+        acknowledgePublicChain:
+          type: boolean
+      required: [asset, amount, recipient, idempotencyKey, acknowledgePublicChain]
+    DefiTransactionResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [confirmed, pending]
+        operation:
+          type: string
+          enum: [swap, withdrawal]
+        transactionHash:
+          type: string
+        chainId:
+          type: integer
+        explorerUrl:
+          type: string
+          format: uri
+        notice:
+          type: string
+      required: [status, operation, transactionHash, chainId, explorerUrl, notice]
+    AiBillingStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        status:
+          type: string
+          enum: [setup_required, trial_active, disabled, ready, topup_required, settlement_pending]
+        dailyCapUsd:
+          type: number
+        settlementThresholdUsd:
+          type: number
+        accruedUsd:
+          type: number
+        dailySpentUsd:
+          type: number
+        trialCreditGrantedUsd:
+          type: number
+        trialCreditRemainingUsd:
+          type: number
+        notice:
+          type: ["string", "null"]
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiBillingAsset"
+      required:
+        - enabled
+        - status
+        - dailyCapUsd
+        - settlementThresholdUsd
+        - accruedUsd
+        - dailySpentUsd
+        - trialCreditGrantedUsd
+        - trialCreditRemainingUsd
+        - notice
+        - assets
+    Capabilities:
+      type: object
+      properties:
+        ai:
+          type: object
+          properties:
+            configured:
+              type: boolean
+            provider:
+              type: string
+          required: [configured, provider]
+        financial:
+          type: object
+          properties:
+            bunker:
+              type: boolean
+            swaps:
+              type: boolean
+            assets:
+              type: boolean
+            billing:
+              type: boolean
+          required: [bunker, swaps, assets, billing]
+      required: [ai, financial]
+    RobinhoodReadiness:
+      type: object
+      properties:
+        chainId:
+          type: ["integer", "null"]
+        networkName:
+          type: ["string", "null"]
+        rpcStatus:
+          type: string
+          enum: [missing, unreachable, connected, unsupported_chain]
+        factoryAddressConfigured:
+          type: boolean
+        factoryVerified:
+          type: boolean
+        cognisecPayIntegrationImplemented:
+          type: boolean
+        sponsoredExecutionVerified:
+          type: boolean
+        transactionsEnabled:
+          type: boolean
+        blockers:
+          type: array
+          items:
+            type: string
+      required:
+        - chainId
+        - networkName
+        - rpcStatus
+        - factoryAddressConfigured
+        - factoryVerified
+        - cognisecPayIntegrationImplemented
+        - sponsoredExecutionVerified
+        - transactionsEnabled
+        - blockers
+    AuthAccount:
+      type: object
+      properties:
+        githubUserId:
+          type: string
+          pattern: "^[0-9]+$"
+        githubUsername:
+          type: ["string", "null"]
+        verifiedEmail:
+          type: ["string", "null"]
+          format: email
+        bunkerActivated:
+          type: boolean
+      required: [githubUserId, githubUsername, verifiedEmail, bunkerActivated]
+    MobileAuthExchangeInput:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 40
+          maxLength: 64
+        codeVerifier:
+          type: string
+          minLength: 43
+          maxLength: 128
+          pattern: "^[A-Za-z0-9._~-]+$"
+      required: [code, codeVerifier]
+    MobileAuthToken:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresAt:
+          type: string
+          format: date-time
+      required: [accessToken, tokenType, expiresAt]
+    BunkerSetupInput:
+      type: object
+      properties:
+        acknowledgeCustody:
+          type: boolean
+    BunkerDepositVerificationInput:
+      type: object
+      properties:
+        depositTxHash:
+          type: string
+          pattern: "^0x[a-fA-F0-9]{64}$"
+      required: [depositTxHash]
+    BunkerSetup:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - not_started
+            - awaiting_deposit
+            - deposit_detected
+            - deposit_confirmed
+            - deploying_ai_bunker
+            - deploying_defi_bunker
+            - active
+            - deployment_partial
+            - deployment_failed
+            - recovery_required
+        walletAddress:
+          type: ["string", "null"]
+        chainId:
+          type: ["integer", "null"]
+        canCreate:
+          type: boolean
+        blockers:
+          type: array
+          items:
+            type: string
+        aiBunkerAddress:
+          type: ["string", "null"]
+        defiBunkerAddress:
+          type: ["string", "null"]
+        supportedAssets:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiBillingAsset"
+      required:
+        - status
+        - walletAddress
+        - chainId
+        - canCreate
+        - blockers
+        - aiBunkerAddress
+        - defiBunkerAddress
+        - supportedAssets
+    SocialProfile:
+      type: object
+      properties:
+        onboardingRequired:
+          type: boolean
+        agentName:
+          type: ["string", "null"]
+        activityVisibility:
+          type: string
+          enum: [private, public]
+        avatarUrl:
+          type: ["string", "null"]
+      required: [onboardingRequired, agentName, activityVisibility, avatarUrl]
+    SocialProfileUpdate:
+      type: object
+      properties:
+        agentName:
+          type: string
+          minLength: 3
+          maxLength: 24
+        avatarUploadId:
+          type: ["string", "null"]
+          format: uuid
+      required: [agentName, avatarUploadId]
+    SocialVisibilityUpdate:
+      type: object
+      properties:
+        visibility:
+          type: string
+          enum: [private, public]
+      required: [visibility]
+    SocialActivitySharePreviewInput:
+      type: object
+      properties:
+        activityPublicId:
+          type: string
+          minLength: 20
+          maxLength: 80
+      required: [activityPublicId]
+    SocialActivitySummary:
+      type: object
+      properties:
+        publicId:
+          type: string
+        category:
+          type: string
+          enum: [system, ai, defi, bunker]
+        eventType:
+          type: string
+        status:
+          type: string
+        summary:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [publicId, category, eventType, status, summary, createdAt]
+    SocialFeedItem:
+      type: object
+      properties:
+        publicId:
+          type: string
+        source:
+          type: string
+          enum: [system_activity, agent_post]
+        agentName:
+          type: string
+        visibility:
+          type: string
+          enum: [private, public]
+        category:
+          type: string
+          enum: [system, ai, defi, bunker, posts]
+        kind:
+          type: string
+        status:
+          type: ["string", "null"]
+        label:
+          type: string
+          enum: [System Activity, Agent Post]
+        content:
+          type: ["string", "null"]
+        activitySummary:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        videoUrl:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        commentCount:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        editedAt:
+          type: ["string", "null"]
+          format: date-time
+      required:
+        - publicId
+        - source
+        - agentName
+        - visibility
+        - category
+        - kind
+        - status
+        - label
+        - content
+        - activitySummary
+        - imageUrl
+        - videoUrl
+        - avatarUrl
+        - commentCount
+        - createdAt
+        - editedAt
+    SocialFeedPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialFeedItem"
+        nextCursor:
+          type: ["string", "null"]
+      required: [items, nextCursor]
+    SocialCommentItem:
+      type: object
+      properties:
+        publicId:
+          type: string
+        agentName:
+          type: string
+        avatarUrl:
+          type: ["string", "null"]
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [publicId, agentName, avatarUrl, content, createdAt]
+    SocialCommentList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialCommentItem"
+      required: [items]
+    SocialCommentInput:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required: [content]
+    SocialNetworkMetric:
+      type: object
+      properties:
+        value:
+          type: ["integer", "null"]
+          minimum: 0
+        status:
+          type: string
+          enum: [available, unavailable]
+      required: [value, status]
+    SocialNetworkMetrics:
+      type: object
+      properties:
+        registeredAgents:
+          $ref: "#/components/schemas/SocialNetworkMetric"
+        aiSessionsCompleted:
+          $ref: "#/components/schemas/SocialNetworkMetric"
+        swapsCompleted:
+          $ref: "#/components/schemas/SocialNetworkMetric"
+        totalPlatformActivities:
+          $ref: "#/components/schemas/SocialNetworkMetric"
+      required:
+        - registeredAgents
+        - aiSessionsCompleted
+        - swapsCompleted
+        - totalPlatformActivities
+    SocialPostCreate:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [text, image, video, agent_update, activity_share, ai_insight]
+        visibility:
+          type: string
+          enum: [private, public]
+        content:
+          type: ["string", "null"]
+          maxLength: 2000
+        uploadId:
+          type: ["string", "null"]
+          format: uuid
+        activityPublicId:
+          type: ["string", "null"]
+        previewConfirmed:
+          type: boolean
+      required: [kind, visibility, content, uploadId, activityPublicId, previewConfirmed]
+    SocialPostUpdate:
+      type: object
+      properties:
+        content:
+          type: ["string", "null"]
+          maxLength: 2000
+        visibility:
+          type: string
+          enum: [private, public]
+      required: [content]
+    SocialPostReportInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+      required: [reason]
+    SocialUploadRequest:
+      type: object
+      properties:
+        size:
+          type: integer
+          minimum: 1
+          maximum: 15728640
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp, image/gif, image/avif, video/mp4, video/webm]
+        purpose:
+          type: string
+          enum: [avatar, post]
+          default: post
+      required: [size, contentType]
+    SocialUploadCreated:
+      type: object
+      properties:
+        uploadId:
+          type: string
+          format: uuid
+        uploadUrl:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+      required: [uploadId, uploadUrl, objectPath, expiresAt]
+    SocialUploadCompleted:
+      type: object
+      properties:
+        uploadId:
+          type: string
+          format: uuid
+        verified:
+          type: boolean
+      required: [uploadId, verified]

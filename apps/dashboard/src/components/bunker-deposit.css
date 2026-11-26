@@ -1,0 +1,292 @@
+.bunker-deposit-trigger {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bunker-deposit-trigger:hover:not(:disabled) {
+  border-color: hsl(var(--primary) / .65);
+}
+
+.bunker-deposit-trigger:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.bunker-deposit-dialog {
+  display: flex !important;
+  flex-direction: column;
+  gap: 13px !important;
+  border-color: hsl(var(--border));
+  border-radius: 16px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  padding: 20px !important;
+}
+
+.bunker-deposit-header {
+  padding-right: 24px;
+  text-align: left !important;
+}
+
+.bunker-deposit-header [data-slot="dialog-title"] {
+  line-height: 1.25;
+}
+
+.bunker-deposit-header [data-slot="dialog-description"] {
+  line-height: 1.5;
+}
+
+.bunker-deposit-search {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 11px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+  background: hsl(var(--background));
+  color: hsl(var(--muted-foreground));
+}
+
+.bunker-deposit-search input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: hsl(var(--foreground));
+  font: inherit;
+  font-size: 12px;
+}
+
+.bunker-deposit-search input::placeholder {
+  color: hsl(var(--muted-foreground));
+  opacity: 1;
+}
+
+.bunker-deposit-list {
+  display: flex;
+  max-height: min(224px, calc(100dvh - 310px));
+  min-height: 0;
+  flex-direction: column;
+  gap: 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.bunker-deposit-option {
+  display: flex;
+  min-height: 52px;
+  flex: 0 0 52px;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  text-align: left;
+  cursor: pointer;
+}
+
+.bunker-deposit-option:hover,
+.bunker-deposit-option:focus-visible {
+  border-color: hsl(var(--primary) / .7);
+  outline: 0;
+  background: hsl(var(--secondary));
+}
+
+.bunker-deposit-symbol {
+  display: inline-flex;
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: 50%;
+  overflow: hidden;
+  background: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.bunker-deposit-symbol img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
+.bunker-deposit-option-name {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.bunker-deposit-option-name strong {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bunker-deposit-option-name small,
+.bunker-deposit-option-address {
+  overflow: hidden;
+  color: hsl(var(--muted-foreground));
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bunker-deposit-option-address {
+  max-width: 104px;
+  text-align: right;
+}
+
+.bunker-deposit-empty {
+  margin: 0;
+  padding: 18px 8px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  text-align: center;
+}
+
+.bunker-deposit-note,
+.bunker-deposit-warning {
+  margin: 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.bunker-deposit-result {
+  display: grid;
+  gap: 12px;
+}
+
+.bunker-deposit-selected {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 10px;
+  background: hsl(var(--background));
+}
+
+.bunker-deposit-selected > div,
+.bunker-deposit-destination > div:first-child,
+.bunker-deposit-token-address {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.bunker-deposit-result-label,
+.bunker-deposit-token-address > span {
+  color: hsl(var(--muted-foreground));
+  font-size: 9px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.bunker-deposit-selected strong {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.bunker-deposit-token-address,
+.bunker-deposit-destination {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 10px;
+  background: hsl(var(--background));
+}
+
+.bunker-deposit-token-address code,
+.bunker-deposit-destination > code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: hsl(var(--foreground));
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.bunker-deposit-network {
+  color: hsl(var(--foreground));
+  font-size: 11px;
+}
+
+.bunker-deposit-address-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.bunker-deposit-address-actions button,
+.bunker-deposit-address-actions a,
+.bunker-deposit-change {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 9px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font: inherit;
+  font-size: 10px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bunker-deposit-address-actions button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.bunker-deposit-warning {
+  padding: 9px 10px;
+  border: 1px solid hsl(var(--primary) / .35);
+  border-radius: 9px;
+  background: hsl(var(--primary) / .06);
+  color: hsl(var(--foreground));
+}
+
+.bunker-deposit-change {
+  justify-self: start;
+}
+
+@media (max-width: 440px) {
+  .bunker-deposit-dialog { padding: 16px !important; }
+  .bunker-deposit-option-address { max-width: 80px; }
+}

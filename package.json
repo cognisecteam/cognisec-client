@@ -1,0 +1,11 @@
+{
+  "name": "@cognisec/client-suite",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter @cognisec/dashboard dev",
+    "site:dev": "pnpm --filter @cognisec/site dev",
+    "build": "pnpm --recursive --if-present build",
+    "typecheck": "pnpm --recursive --if-present typecheck"
+  }
+}

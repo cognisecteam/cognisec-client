@@ -1,0 +1,12 @@
+{
+  "name": "@cognisec/api-spec",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "generate": "orval --config ./orval.config.ts"
+  },
+  "files": ["openapi.yaml", "orval.config.ts"],
+  "devDependencies": {
+    "orval": "^8.23.0"
+  }
+}

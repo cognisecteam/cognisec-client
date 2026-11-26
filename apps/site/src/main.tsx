@@ -1,0 +1,20 @@
+import { createRoot } from 'react-dom/client';
+import { setBaseUrl } from '@cognisec/api-client-react';
+
+import App from './App';
+import { ErrorBoundary } from '@/components/error-boundary';
+
+import './index.css';
+import './protect-graphics';
+
+setBaseUrl(import.meta.env.VITE_API_BASE_URL?.trim() || null);
+
+createRoot(document.getElementById('root')!, {
+  onCaughtError: (error, errorInfo) => {
+    console.error(error, errorInfo.componentStack);
+  },
+}).render(
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>,
+);

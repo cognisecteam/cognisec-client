@@ -1,0 +1,250 @@
+.android-app-page {
+  min-height: 100vh;
+  padding: clamp(1.25rem, 4vw, 3.75rem);
+  color: #f1f0ed;
+  background:
+    radial-gradient(ellipse at 76% 23%, rgba(143, 123, 76, 0.13), transparent 38rem),
+    #08090a;
+}
+
+.android-app-header,
+.android-app-brand,
+.android-app-open-link,
+.android-app-footer,
+.android-app-bottom-cta {
+  display: flex;
+  align-items: center;
+}
+
+.android-app-header {
+  max-width: 1360px;
+  margin: 0 auto;
+  justify-content: space-between;
+  padding-bottom: clamp(2rem, 4vw, 4rem);
+  border-bottom: 1px solid rgba(228, 225, 217, 0.14);
+}
+
+.android-app-brand,
+.android-app-open-link,
+.android-app-footer a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.android-app-brand {
+  gap: 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.android-app-brand svg,
+.android-app-open-link svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.android-app-open-link {
+  gap: 0.65rem;
+  color: #d5c18e;
+  font-size: 0.9rem;
+}
+
+.android-app-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: clamp(3rem, 8vw, 7.5rem) 0;
+}
+
+.android-app-intro {
+  max-width: 35rem;
+}
+
+.android-app-eyebrow {
+  margin: 0 0 1rem;
+  color: #c7b27b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.21em;
+}
+
+.android-app-intro h1 {
+  max-width: 11ch;
+  margin: 0;
+  font-size: clamp(2.6rem, 5.3vw, 5.15rem);
+  font-weight: 580;
+  letter-spacing: -0.065em;
+  line-height: 0.99;
+}
+
+.android-app-summary {
+  max-width: 31rem;
+  margin: 1.45rem 0 1.8rem;
+  color: #b9b8b5;
+  font-size: clamp(1rem, 1.3vw, 1.16rem);
+  line-height: 1.75;
+}
+
+.android-app-brand:focus-visible,
+.android-app-open-link:focus-visible,
+.android-app-footer a:focus-visible {
+  outline: 2px solid #d8c596;
+  outline-offset: 4px;
+}
+
+.android-app-features,
+.android-app-bottom-cta,
+.android-app-footer {
+  max-width: 1360px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.android-app-features {
+  padding: clamp(2.5rem, 5vw, 4.5rem) 0;
+  border-top: 1px solid rgba(228, 225, 217, 0.14);
+}
+
+.android-app-section-heading h2,
+.android-app-bottom-cta h2 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.2vw, 2.65rem);
+  font-weight: 560;
+  letter-spacing: -0.045em;
+}
+
+.android-app-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+.android-app-feature-card {
+  min-height: 13rem;
+  padding: clamp(1.25rem, 2.2vw, 1.8rem);
+  border: 1px solid rgba(228, 225, 217, 0.15);
+  border-radius: 0.85rem;
+  background: linear-gradient(145deg, rgba(25, 26, 25, 0.95), rgba(12, 13, 13, 0.85));
+}
+
+.android-app-feature-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid rgba(201, 179, 123, 0.42);
+  border-radius: 0.7rem;
+  color: #d8c596;
+  background: rgba(201, 179, 123, 0.08);
+}
+
+.android-app-feature-icon svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.android-app-feature-card h3 {
+  margin: 1.15rem 0 0.55rem;
+  font-size: 1.08rem;
+}
+
+.android-app-feature-card p {
+  max-width: 24rem;
+  margin: 0;
+  color: #aaa9a5;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.android-app-bottom-cta {
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(1.6rem, 3vw, 2.5rem);
+  border: 1px solid rgba(201, 179, 123, 0.28);
+  border-radius: 0.95rem;
+  background: rgba(20, 20, 18, 0.82);
+}
+
+.android-app-bottom-cta .android-app-eyebrow {
+  margin-bottom: 0.55rem;
+}
+
+.android-app-footer {
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 2rem 0 0.5rem;
+  color: #8e8e89;
+  font-size: 0.78rem;
+}
+
+.android-app-footer a {
+  color: #d9d7d0;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .android-app-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .android-app-intro {
+    max-width: 42rem;
+  }
+
+  .android-app-intro h1 {
+    max-width: 14ch;
+  }
+}
+
+@media (max-width: 640px) {
+  .android-app-page {
+    padding: 1.1rem 1rem 1.5rem;
+  }
+
+  .android-app-header {
+    padding-bottom: 1.4rem;
+  }
+
+  .android-app-brand {
+    gap: 0.45rem;
+    font-size: 0.7rem;
+  }
+
+  .android-app-open-link {
+    gap: 0.35rem;
+    font-size: 0.78rem;
+  }
+
+  .android-app-hero {
+    gap: 1.8rem;
+    padding: 3rem 0;
+  }
+
+  .android-app-intro h1 {
+    font-size: clamp(2.55rem, 12vw, 3.65rem);
+  }
+
+  .android-app-summary {
+    margin-top: 1.1rem;
+    font-size: 0.97rem;
+  }
+
+  .android-app-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .android-app-feature-card {
+    min-height: unset;
+  }
+
+  .android-app-bottom-cta {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+}
