@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NetworkActivitySection } from './network-activity';
+import { HeyProjectEmbed } from './hey-project-embed';
 
 const app = 'https://app.cognisec.org';
 const docs = 'https://docs.cognisec.org';
@@ -181,6 +182,19 @@ export function LandingContent() {
             <article><h3>Contract controls</h3><p>Deployed Bunker contracts provide the account boundary for user-authorized deposits, swaps, and withdrawals.</p></article>
             <article><h3>Verified outcomes</h3><p>Robinhood Chain receipts and transaction results are checked before an operation is shown as complete.</p></article>
           </div>
+        </div>
+      </section>
+
+      <section className="cx-section cx-hey" id="project-intelligence" aria-labelledby="hey-title" data-testid="section-project-intelligence">
+        <div className="cx-wrap">
+          <div className="cx-hey-heading">
+            <h2 id="hey-title">Cognisec on<br /><em>HEY Research.</em></h2>
+            <p className="cx-lead">Explore a live public snapshot of Cognisec from HEY Research Lab.</p>
+          </div>
+          <div className="cx-hey-project-frame">
+            <HeyProjectEmbed />
+          </div>
+          <p className="cx-hey-note">This widget displays public project information. HEY Research Lab says it does not contact project builders.</p>
         </div>
       </section>
 

@@ -2794,6 +2794,8 @@ components:
           type: string
         minimumOutput:
           type: string
+        executionRoute:
+          type: string
         priceImpact:
           type: ["string", "null"]
         expiresAt:
@@ -2801,6 +2803,8 @@ components:
           format: date-time
         networkNotice:
           type: string
+        routeNotice:
+          type: ["string", "null"]
       required:
         - quoteToken
         - assetIn
@@ -2808,9 +2812,11 @@ components:
         - amountIn
         - expectedOutput
         - minimumOutput
+        - executionRoute
         - priceImpact
         - expiresAt
         - networkNotice
+        - routeNotice
     DefiSwapInput:
       type: object
       properties:

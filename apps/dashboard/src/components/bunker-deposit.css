@@ -139,6 +139,17 @@
   background: #fff;
 }
 
+.bunker-deposit-symbol.cognis {
+  border-color: hsl(var(--border));
+  background: #101112;
+}
+
+.bunker-deposit-symbol.cognis img {
+  padding: 4px;
+  object-fit: contain;
+  background: transparent;
+}
+
 .bunker-deposit-option-name {
   display: grid;
   min-width: 0;

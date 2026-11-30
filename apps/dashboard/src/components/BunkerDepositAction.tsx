@@ -47,7 +47,7 @@ function shortAddress(value: string): string {
 
 function DepositAssetLogo({ symbol }: { symbol: string }) {
   return (
-    <span className="bunker-deposit-symbol" aria-hidden="true">
+    <span className={`bunker-deposit-symbol ${symbol === 'COGNIS' ? 'cognis' : ''}`} aria-hidden="true">
       <span>{symbol.slice(0, 3)}</span>
       <img
         src={`/api/assets/logos/${encodeURIComponent(symbol)}`}

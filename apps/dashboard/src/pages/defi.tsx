@@ -85,7 +85,7 @@ function BunkerAddress({
 function AssetLogo({ symbol, compact = false }: { symbol: string; compact?: boolean }) {
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => setUnavailable(false), [symbol]);
-  return <div className={`defi-token-mark ${compact ? 'compact' : ''}`} aria-hidden="true">
+  return <div className={`defi-token-mark ${compact ? 'compact' : ''} ${symbol === 'COGNIS' ? 'cognis' : ''}`} aria-hidden="true">
     {unavailable
       ? <span>{symbol.slice(0, 2).toUpperCase()}</span>
       : <img src={`/api/assets/logos/${encodeURIComponent(symbol)}`} alt="" onError={() => setUnavailable(true)} />}
@@ -326,6 +326,8 @@ export function DefiSwapPage({ preview = false }: { preview?: boolean }) {
         <div className="defi-panel-heading"><div><span className="defi-step">02 / REVIEW</span><h2>Quote details</h2></div><span className={`defi-quote-expiry ${quoteExpired ? 'expired' : ''}`}><Clock3 size={14} />{quoteExpired ? 'Quote expired or invalid' : `Expires ${new Date(quoteExpiry).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`}</span></div>
         <div className="defi-quote-values"><div><span>YOU SEND</span><strong>{quote.amountIn} <small>{quote.assetIn.symbol}</small></strong></div><div className="defi-quote-arrow"><ArrowDownUp size={16} /></div><div><span>ESTIMATED TO RECEIVE</span><strong>{quote.expectedOutput} <small>{quote.assetOut.symbol}</small></strong><small>{quote.assetOut.name}</small></div></div>
         <div className="defi-quote-minimum"><span>Minimum received</span><strong>{quote.minimumOutput} {quote.assetOut.symbol}</strong>{quote.priceImpact !== null && <span>Price impact {quote.priceImpact}</span>}</div>
+        <div className="defi-quote-minimum"><span>Execution route</span><strong>{quote.executionRoute}</strong></div>
+        {quote.routeNotice && <p className="defi-network-notice">{quote.routeNotice}</p>}
         <p className="defi-network-notice">{quote.networkNotice}</p>
         <label className="defi-ack"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} disabled={quoteExpired || !readyForAction} /><span>I understand this Robinhood Chain activity is publicly observable and authorize this swap.</span></label>
         <div className="defi-confirm-row"><button type="button" className="defi-button secondary" onClick={clearQuote}>Cancel quote</button><button type="button" className="defi-button primary" onClick={execute} disabled={!acknowledged || quoteExpired || !readyForAction || !inputAllowed || executeMutation.isPending}>{executeMutation.isPending ? 'Submitting…' : 'Confirm swap'} <ArrowUpRight size={15} /></button></div>
