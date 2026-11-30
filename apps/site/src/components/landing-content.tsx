@@ -185,6 +185,40 @@ export function LandingContent() {
         </div>
       </section>
 
+      <section className="cx-section cx-developer-resources" id="developer-resources" aria-labelledby="developer-resources-title" data-testid="section-developer-resources">
+        <div className="cx-wrap">
+          <div className="cx-heading-grid cx-developer-heading">
+            <h2 id="developer-resources-title">Build with<br /><em>Cognisec.</em></h2>
+            <div>
+              <p className="cx-lead">Official documentation, API definitions, and client source code.</p>
+              <p>Explore the product guides, integrate with the Cognisec API, or inspect the public mobile client.</p>
+            </div>
+          </div>
+          <div className="cx-developer-resource-grid">
+            <a className="cx-developer-resource" href={`${docs}/resources/documentation`} target="_blank" rel="noopener noreferrer" data-testid="developer-documentation">
+              <h3>Product documentation</h3>
+              <p>Guides to Cognisec’s platform, supported workflows, and security boundaries.</p>
+              <span>Open documentation <Arrow /></span>
+            </a>
+            <a className="cx-developer-resource" href={`${docs}/developer/api-reference`} target="_blank" rel="noopener noreferrer" data-testid="developer-api-reference">
+              <h3>Developer API reference</h3>
+              <p>API endpoints, authentication scopes, request formats, and transaction approval rules.</p>
+              <span>Open API reference <Arrow /></span>
+            </a>
+            <a className="cx-developer-resource" href="https://raw.githubusercontent.com/cognisecteam/cognisec-client/main/packages/api-spec/openapi.yaml" target="_blank" rel="noopener noreferrer" data-testid="developer-openapi-spec">
+              <h3>OpenAPI specification</h3>
+              <p>The versioned public API contract used by Cognisec clients.</p>
+              <span>View API specification <Arrow /></span>
+            </a>
+            <a className="cx-developer-resource" href="https://github.com/cognisecteam/cognisec-mobile-client" target="_blank" rel="noopener noreferrer" data-testid="developer-mobile-source">
+              <h3>Mobile client source</h3>
+              <p>Explore the public Cognisec mobile application repository.</p>
+              <span>View mobile repository <Arrow /></span>
+            </a>
+          </div>
+        </div>
+      </section>
+
       <section className="cx-section cx-hey" id="project-intelligence" aria-labelledby="hey-title" data-testid="section-project-intelligence">
         <div className="cx-wrap">
           <div className="cx-hey-heading">
